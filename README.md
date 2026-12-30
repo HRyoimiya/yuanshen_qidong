@@ -1,78 +1,101 @@
-# 原神启动 · yuanshen_qidong
+# 原神启动 · Yuanshen Qidong
 
-在 Ubuntu 上运行的 QQ 原神助手。NapCat 通过 OneBot 11 WebSocket 接收群聊和私聊消息，Miao-Yunzai 将指令交给插件处理，Chrome 渲染图片。Redis 保存缓存，SQLite 和本地文件保存业务数据。
+把原神角色面板、伤害计算和日常查询带到 QQ 群聊与私聊。基于 [Miao-Yunzai](https://github.com/yoimiya-kokomi/Miao-Yunzai) 和 [NapCat](https://github.com/XingYunStar/NapCatQQ)，整合喵喵、逍遥与锅巴插件。
 
-## 使用方式
+[快速开始](#快速开始) · [常用指令](#常用指令) · [常见问题](#常见问题) · [部署与维护](deploy/README.md) · [致谢](#致谢)
 
-群聊、私聊均可直接发送带 `#` 的指令。群内无需 @ 机器人。建议在私聊中登录和绑定，登录二维码和 Cookie 不要发到群里。
+在群里直接发送 `#雷神面板` 就能查看角色属性、武器和圣遗物，无需 @ 机器人。想知道换一件圣遗物能提升多少伤害？更新角色数据后，用 `#雷神伤害` 查看计算结果。角色名可以换成你想查询的角色。
 
-| 指令 | 在本项目中的作用 |
-| --- | --- |
-| `#扫码登录` | 通过逍遥插件绑定米游社账号 |
-| `#uid` | 查询已绑定的游戏账号 |
-| `#更新面板` | 从米游社刷新原神角色面板，需要有效的登录状态 |
-| `#米游社更新面板` | 使用插件配置的公开展柜服务，需要在游戏内公开角色详情 |
-| `#雷神面板`、`#雷神伤害` | 查看对应角色的面板和伤害计算 |
-| `#面板帮助`、`#喵喵帮助` | 查看可用功能 |
-| `#锅巴登录` | 主人登录后台，建议仅在私聊使用 |
+## 快速开始
 
-两条原神面板更新指令在适配层交换了数据来源，其他游戏的指令保持原样。上游插件菜单可能仍显示原始含义。外部服务可用性、QQ 登录状态和插件权限都会影响实际结果。
+自动安装面向全新的 **Ubuntu 24.04 x86_64** 服务器，需要 sudo 权限、可访问 GitHub 和 npm 的网络，以及两个 QQ 账号。建议至少准备 2 核 CPU、2 GB 内存和 15 GB 可用空间。多人同时生成图片时建议增加内存。
 
-## 源码布局
+> NapCat 是非官方 QQ 客户端适配工具。请了解账号风险，使用独立小号运行机器人。
 
-| 路径 | 内容 |
-| --- | --- |
-| [Miao-Yunzai/local.mjs](Miao-Yunzai/local.mjs) | NapCat 连接、重连、消息分发、模拟会话测试 |
-| [Miao-Yunzai/onebot-message.mjs](Miao-Yunzai/onebot-message.mjs) | 消息转换、面板指令映射、回复与合并转发 |
-| [Miao-Yunzai/plugins](Miao-Yunzai/plugins) | genshin、喵喵、锅巴、逍遥等插件源码 |
-| [deploy](deploy) | systemd 服务、NapCat 启动脚本、配置初始化及部署工具 |
-| [tools](tools) | 消息路由测试、图片与字体清单及恢复工具 |
-
-仓库包含云端使用的框架、插件源代码和依赖锁文件。NapCat、Node.js、Redis 和浏览器按运行依赖安装。项目未收录生产账号、个人配置、会话、数据库、缓存或日志。GitHub 源码不能替代加密的数据备份。
-
-## 服务器维护
-
-私有数据集中在 `/opt/yuanshen/private/`，与源码工作区分开。目录用途、权限和迁移步骤见[私有数据](deploy/README.md#私有数据)。
-
-维护工作区为 `/opt/yuanshen/source`，运行目录为 `/opt/yuanshen/app`。在服务器的维护工作区修改和提交，运行中的机器人不会因为推送而自动重启。
+### 1. 克隆并安装
 
 ```bash
-cd /opt/yuanshen/source
-export PATH=/opt/yuanshen/node/bin:$PATH
-git pull --ff-only
-node --test tools/adapter.test.mjs
-git status --short
-# 按实际修改选择文件，核对暂存区后再提交
-git add -- Miao-Yunzai/onebot-message.mjs
-git diff --cached
-git commit -m "调整消息处理"
-git push origin main
+sudo apt update
+sudo apt install -y git
+git clone --depth 1 https://github.com/HRyoimiya/yuanshen_qidong.git
+cd yuanshen_qidong
+sudo bash deploy/install.sh
 ```
 
-确认要上线后执行 `bash deploy/publish.sh`。它先测试，再将当前提交中的 Miao-Yunzai 文件覆盖到运行目录并重启云崽。该脚本用于日常代码更新，不会清空数据、自动删除旧文件、升级依赖或替换系统服务。涉及这些变更时请先备份并单独处理。恢复旧版本可用 `git revert` 后重新部署。
+按提示依次输入两个 QQ 号。
+
+| 提示 | 填什么 |
+| --- | --- |
+| 管理员 QQ 号 | 你平时用来发指令的账号 |
+| 机器人 QQ 号 | 用来接收消息、回复图片的小号 |
+
+脚本会安装 Docker 和运行依赖，下载角色图片与字体，生成独立配置，测试消息收发并设置开机启动。首次下载和编译需要一些时间。已有实例请看[更新与维护](deploy/README.md)，不要重复安装。
+
+### 2. 扫码登录 QQ
+
+用**机器人小号**扫描终端里的二维码，在手机上确认登录。然后运行：
 
 ```bash
-systemctl is-active ys-bot ys-redis docker
-docker ps --filter name=ys-napcat
-bash deploy/ys-status.sh
+sudo bash deploy/ys-status.sh
 ```
 
-管理后台只监听本机。需要远程查看时，通过 SSH 建立端口转发，将客户端的 50831、6099 分别转发到服务器回环地址的同名端口。不要在公网暴露 OneBot、Redis 或管理后台。
+看到 `online true good true` 后，用自己的 QQ 私聊机器人发送 `#面板帮助`。收到帮助图，就说明消息链路已经打通了。想在群里使用，把机器人邀请进群即可。
 
-## 从零部署
+### 3. 查询自己的第一个角色
 
-详见 [Linux 部署与验证](deploy/README.md)。首次安装时运行 `python3 tools/restore-assets.py`，从固定版本恢复 8,791 个大型图片、字体等资源，按文件验证 Git 对象 ID。也可以通过 `--from-dir` 从已有安装目录恢复。请遵守上游项目和相关素材各自的使用条款。
+用自己的 QQ **私聊**机器人，依次发送以下消息。每一步等机器人回复后再继续。
 
-## 参考文献与上游项目
+| 发送 | 接下来做什么 |
+| --- | --- |
+| `#扫码登录` | 用米游社 App 扫码，确认绑定自己的游戏账号 |
+| `#uid` | 确认当前选择的原神 UID |
+| `#更新面板` | 等待机器人返回角色列表 |
+| `#雷神面板` | 把“雷神”换成列表中已有的角色 |
 
-以下链接记录了框架、插件和运行组件的来源。框架及插件目录保留上游许可证。锅巴的 [listen.js](Miao-Yunzai/plugins/guoba-plugin/server/helper/listen.js) 已修改为仅监听回环地址，包括端口重试路径。
+第一次扫码是让机器人登录 QQ，第二次是绑定个人米游社账号。每位玩家各自绑定一次即可。请勿转发登录二维码。
 
-1. [Yoimiya-Kokomi 与贡献者，Miao-Yunzai](https://github.com/yoimiya-kokomi/Miao-Yunzai/tree/171cf1be6ef4f3900b4e2be452f3015974296cc6)，机器人框架及内置 genshin 插件。[许可证](Miao-Yunzai/LICENSE)
-2. [Yoimiya 与贡献者，miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin/tree/8ba68eb2623e24d6fd782611be32211ecc6ce623)，角色数据、面板和伤害计算。[许可证](Miao-Yunzai/plugins/miao-plugin/LICENSE)
-3. [ctrlcvs 与贡献者，xiaoyao-cvs-plugin](https://github.com/ctrlcvs/xiaoyao-cvs-plugin/tree/99384392b8d1a777de8ffed342eed10f416e997a)，扫码登录、图鉴和体力功能。[许可证](Miao-Yunzai/plugins/xiaoyao-cvs-plugin/LICENSE)
-4. [Guoba-Yunzai，guoba-plugin](https://github.com/guoba-yunzai/guoba-plugin/tree/d5867edaf084d2c69d3006e06cf5f68ca9a2fad0)，后台管理界面。[许可证](Miao-Yunzai/plugins/guoba-plugin/LICENSE)
-5. [NapCatQQ v4.18.42 发布归档](https://github.com/XingYunStar/NapCatQQ/releases/tag/v4.18.42)，QQ 消息接入。非官方组件，使用前应评估账号和第三方归档风险。
-6. [OneBot 11](https://github.com/botuniverse/onebot-11)，消息事件和接口规范。
-7. [Node.js](https://github.com/nodejs/node)、[pnpm](https://github.com/pnpm/pnpm)、[Redis](https://github.com/redis/redis)、[SQLite](https://www.sqlite.org/)、[Puppeteer](https://github.com/puppeteer/puppeteer)、[ws](https://github.com/websockets/ws)，运行时、依赖管理、数据存储、图片渲染和通信。
+## 常用指令
 
-项目整合代码按 [GPL-3.0](LICENSE) 发布。第三方代码与素材保留各自的版权和许可声明。本项目与游戏及 QQ 官方无隶属关系。
+| 功能 | 示例 |
+| --- | --- |
+| 查询角色 | `#角色`、`#练度统计`、`#五星列表` |
+| 查看面板 | `#雷神面板`、`#雷神伤害`、`#雷神圣遗物` |
+| 日常查询 | `#体力`、`#今日素材`、`#原石统计` |
+| 深境螺旋 | `#深渊`、`#深渊十二层` |
+| 查看更多 | `#喵喵帮助`、`#面板帮助`、`#记录帮助` |
+
+**本项目调整了两条原神指令的数据来源。** `#更新面板` 默认走米游社。为了兼容原有指令，`#米游社更新面板` 则查询游戏内公开展柜。星铁指令保持上游行为。
+
+## 常见问题
+
+**不绑定米游社也能查面板吗？**
+
+可以尝试公开展柜。在原神里展示角色并开启“显示角色详情”，发送 `#绑定123456789`（替换成自己的 UID），再发 `#米游社更新面板`。公开服务可能有缓存或暂时不可用。
+
+**QQ 二维码过期了怎么办？**
+
+等待 NapCat 刷新后，在仓库目录运行 `sudo bash deploy/qr.sh`。如果二维码换行，请先拉宽终端窗口。
+
+**帮助图能收到，但更新面板失败怎么办？**
+
+先用 `#uid` 确认账号。若登录已失效，私聊发送 `#扫码登录` 重新绑定，再用 `#更新面板`。更多排查步骤见[部署文档](deploy/README.md)。
+
+## 参与贡献
+
+欢迎提交 [Issue](https://github.com/HRyoimiya/yuanshen_qidong/issues) 或 Pull Request。反馈问题时请附上系统版本、触发指令、预期结果和脱敏后的错误信息。修改消息适配逻辑后，可以使用 Node.js 24 执行 `node --test tools/adapter.test.mjs`。
+
+## 致谢
+
+感谢以下开源项目及其贡献者。
+
+| 项目 | 在这里提供的能力 |
+| --- | --- |
+| [Miao-Yunzai](https://github.com/yoimiya-kokomi/Miao-Yunzai) | 机器人框架和内置原神查询 |
+| [miao-plugin](https://github.com/yoimiya-kokomi/miao-plugin) | 角色面板、圣遗物评分与伤害计算 |
+| [xiaoyao-cvs-plugin](https://github.com/ctrlcvs/xiaoyao-cvs-plugin) | 米游社扫码登录、图鉴与体力查询 |
+| [Guoba-Plugin](https://github.com/guoba-yunzai/guoba-plugin) | 可视化管理后台 |
+| [NapCatQQ](https://github.com/XingYunStar/NapCatQQ/releases/tag/v4.18.42) · [OneBot 11](https://github.com/botuniverse/onebot-11) | QQ 消息接入与通信协议 |
+
+## 许可证
+
+项目采用 [GPL-3.0](LICENSE)。各上游组件和素材保留原有版权及许可，详见[组件版本与许可](deploy/UPSTREAM.md)。本项目与原神及 QQ 官方无隶属关系。

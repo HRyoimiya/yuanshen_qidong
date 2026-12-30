@@ -1,7 +1,7 @@
 #!/bin/bash
 # Only deploy committed source. Never follow runtime symlinks or remove local state.
 set -euo pipefail
-cd /opt/yuanshen/source
+cd "$(dirname "$0")/.."
 export PATH="/opt/yuanshen/node/bin:$PATH"
 git diff --quiet HEAD -- Miao-Yunzai || { echo "Commit changes before deploying."; exit 1; }
 node --test tools/adapter.test.mjs
