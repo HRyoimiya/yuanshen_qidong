@@ -1,0 +1,25 @@
+[Unit]
+Description=YuanShen Miao-Yunzai
+Wants=network-online.target docker.service
+Requires=ys-redis.service
+After=network-online.target ys-redis.service docker.service
+StartLimitIntervalSec=300
+StartLimitBurst=6
+[Service]
+User=yuanshen
+WorkingDirectory=/opt/yuanshen/app/Miao-Yunzai
+Environment=HOME=/opt/yuanshen/home
+Environment=PATH=/opt/yuanshen/node/bin:/usr/local/bin:/usr/bin:/bin
+Environment=TZ=Asia/Shanghai
+Environment=PUPPETEER_EXECUTABLE_PATH=/opt/yuanshen/chrome/opt/google/chrome/chrome
+Environment=NODE_OPTIONS=--max-old-space-size=512
+ExecStart=/opt/yuanshen/node/bin/node local.mjs
+Restart=always
+RestartSec=8
+KillMode=control-group
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=yes
+UMask=0077
+[Install]
+WantedBy=multi-user.target
