@@ -80,6 +80,10 @@ sudo bash deploy/ys-status.sh
 
 先用 `#uid` 确认账号。若登录已失效，私聊发送 `#扫码登录` 重新绑定，再用 `#更新面板`。更多排查步骤见[部署文档](deploy/README.md)。
 
+## 更新日志
+
+- **2026-12-30** 完成 Linux 云端迁移，新增 Ubuntu 一键安装和终端扫码登录，群聊支持免 @ 查询，`#更新面板` 默认使用米游社数据。
+
 ## 参与贡献
 
 欢迎提交 [Issue](https://github.com/HRyoimiya/yuanshen_qidong/issues) 或 Pull Request。反馈问题时请附上系统版本、触发指令、预期结果和脱敏后的错误信息。修改消息适配逻辑后，可以使用 Node.js 24 执行 `node --test tools/adapter.test.mjs`。
